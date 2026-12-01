@@ -44,7 +44,7 @@ rusty_aac = "2.3.0"
 rusty_mp3 = "1.2.2"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
-sha2 = "0.11.2"
+sha2 = "0.11.3"
 socket2 = "0.6.5"
 symphonia = { version = "0.6.1", features = ["all"] }
 tokio = { version = "1.54.1", features = ["full"] }
@@ -70,12 +70,12 @@ ed25519-dalek = "3.0.0"
 x25519-dalek = { version = "3.0.0", features = ["static_secrets"] }
 
 [build-dependencies]
-oxc_allocator = "0.160.0"
-oxc_codegen = "0.160.0"
-oxc_parser = "0.160.0"
-oxc_semantic = "0.160.0"
-oxc_span = "0.160.0"
-oxc_transformer = "0.160.0"
+oxc_allocator = "0.161.0"
+oxc_codegen = "0.161.0"
+oxc_parser = "0.161.0"
+oxc_semantic = "0.161.0"
+oxc_span = "0.161.0"
+oxc_transformer = "0.161.0"
 
 [dev-dependencies]
 futures-util = { version = "0.3.34", default-features = false, features = ["sink"] }
