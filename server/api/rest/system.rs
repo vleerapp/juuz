@@ -20,6 +20,7 @@ pub async fn extensions(ctx: Ctx) -> ApiResult {
         json!({"name": "songLyrics", "versions": [1]}),
         json!({"name": "indexBasedQueue", "versions": [1]}),
         json!({"name": "openMusicMetadata", "versions": [1]}),
+        json!({"name": "juuzSync", "versions": [1]}),
         json!({"name": "juuzSongUpload", "versions": [1]}),
         json!({"name": "juuzJukeboxOutput", "versions": [1, 2]}),
         json!({"name": "juuzJukeboxEvents", "versions": [1]}),

@@ -28,6 +28,14 @@ pub fn hash_bytes(bytes: &[u8]) -> String {
     format!("{:032x}", xxh3_128(bytes))
 }
 
+pub fn log_song_change(conn: &Connection, song_id: &str, deleted: bool) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT INTO song_changes(song_id, deleted, changed_at) VALUES (?1, ?2, ?3)",
+        params![song_id, deleted as i64, now_ms()],
+    )?;
+    Ok(())
+}
+
 pub fn scoped_album_key(library_id: i64, rel_dir: &str, t: &TrackInfo) -> grouping::AlbumKey {
     let mut key = album_key(rel_dir, t);
     if library_id != crate::server::utils::db::libraries::DEFAULT_ID {
@@ -119,6 +127,7 @@ pub fn upsert_tracks(
         {
             repoint(&tx, &old_id, &song_id)?;
             tx.execute("DELETE FROM songs WHERE id = ?1", [&old_id])?;
+            log_song_change(&tx, &old_id, true)?;
             if old_album != album_id {
                 out.album_moves.push((old_album.clone(), album_id.clone()));
             }
@@ -142,6 +151,7 @@ pub fn upsert_tracks(
                 }
                 repoint(&tx, &old_id, &song_id)?;
                 tx.execute("DELETE FROM songs WHERE id = ?1", [&old_id])?;
+                log_song_change(&tx, &old_id, true)?;
                 if old_album != album_id {
                     out.album_moves.push((old_album.clone(), album_id.clone()));
                 }
@@ -287,7 +297,8 @@ pub fn upsert_tracks(
             )?;
         }
 
-        out.song_ids.push(song_id);
+        out.song_ids.push(song_id.clone());
+        log_song_change(&tx, &song_id, false)?;
     }
 
     tx.commit()?;

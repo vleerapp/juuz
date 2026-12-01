@@ -166,6 +166,7 @@ pub fn endpoints() -> Vec<(&'static str, MethodRouter<AppState>)> {
             endpoint(false, system::extensions),
         ),
         ("tokenInfo", endpoint(true, system::token_info)),
+        ("juuzSync", endpoint(true, browse::juuz_sync)),
         ("getUser", endpoint(true, users::get_user)),
         ("getUsers", endpoint(true, users::get_users)),
         ("juuzCreateApiKey", endpoint(true, users::create_api_key)),

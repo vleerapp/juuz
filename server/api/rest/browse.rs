@@ -11,6 +11,47 @@ fn articles() -> String {
     IGNORED_ARTICLES.join(" ")
 }
 
+pub async fn juuz_sync(ctx: Ctx) -> ApiResult {
+    let since = ctx.params.int("since")?.unwrap_or(0);
+    let uid = ctx.user().id.clone();
+    let (token, songs, deleted) = ctx
+        .st
+        .db
+        .run(move |conn| {
+            let token: i64 =
+                conn.query_row("SELECT COALESCE(MAX(seq), 0) FROM song_changes", [], |r| {
+                    r.get(0)
+                })?;
+            let changes: Vec<(String, bool)> = {
+                let mut stmt = conn.prepare(
+                    "SELECT c.song_id, c.deleted FROM song_changes c
+                     JOIN (SELECT song_id, MAX(seq) AS seq FROM song_changes
+                           WHERE seq > ?1 GROUP BY song_id) latest
+                       ON latest.song_id = c.song_id AND latest.seq = c.seq",
+                )?;
+                stmt.query_map([since], |r| {
+                    Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? != 0))
+                })?
+                .collect::<rusqlite::Result<_>>()?
+            };
+            let changed: Vec<String> = changes
+                .iter()
+                .filter(|(_, deleted)| !deleted)
+                .map(|(id, _)| id.clone())
+                .collect();
+            let deleted: Vec<String> = changes
+                .into_iter()
+                .filter(|(_, deleted)| *deleted)
+                .map(|(id, _)| id)
+                .collect();
+            let rows = songs_by_ids(conn, &uid, &changed)?;
+            let songs = songs_json(conn, &rows)?;
+            Ok((token, songs, deleted))
+        })
+        .await?;
+    ok(json!({"juuzSync": {"syncToken": token, "songs": songs, "deleted": deleted}}))
+}
+
 pub async fn get_music_folders(ctx: Ctx) -> ApiResult {
     let uid = ctx.user().id.clone();
     let folders = ctx

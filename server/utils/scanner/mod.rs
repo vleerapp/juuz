@@ -198,6 +198,10 @@ impl Scanner {
             "UPDATE scan_state SET last_scan_at = ?1, last_scan_count = ?2 WHERE id = 1",
             rusqlite::params![now(), total],
         )?;
+        conn.execute(
+            "DELETE FROM song_changes WHERE changed_at < ?1",
+            [now_ms() - 90 * 24 * 3600 * 1000],
+        )?;
         Ok(summary)
     }
 
@@ -353,6 +357,7 @@ impl Scanner {
         let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         for id in &ids {
             tx.execute("DELETE FROM songs WHERE id = ?1", [id])?;
+            index::log_song_change(&tx, id, true)?;
         }
         tx.commit()?;
         index::prune_entities(&mut conn)?;
@@ -394,6 +399,7 @@ impl Scanner {
         let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         for id in &missing {
             tx.execute("DELETE FROM songs WHERE id = ?1", [id])?;
+            index::log_song_change(&tx, id, true)?;
         }
         tx.commit()?;
         index::prune_orphans(&mut conn)?;
