@@ -189,7 +189,7 @@ pub async fn stream(ctx: Ctx) -> ApiResult {
             .clamp(32, 320);
         let same_format = song.suffix.eq_ignore_ascii_case(format.extension());
         let lossy_small_enough = song.bitrate > 0 && song.bitrate <= requested;
-        let too_long = format != Format::Opus
+        let too_long = format == Format::Mp3
             && song.duration_ms / 1000 > crate::server::utils::transcode::MAX_BUFFERED_SECS;
         if (!same_format || !lossy_small_enough) && !too_long {
             let kbps = if song.bitrate > 0 {

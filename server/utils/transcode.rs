@@ -1,5 +1,5 @@
 use std::fs::File;
-use std::io::{BufWriter, Write};
+use std::io::{BufWriter, Seek, SeekFrom, Write};
 use std::path::Path;
 
 use anyhow::{Result, anyhow, bail};
@@ -273,16 +273,32 @@ struct AacSink {
 
 impl AacSink {
     fn new(dest: &Path, rate: u32, channels: usize, bitrate_bps: u32) -> Result<AacSink> {
+        let mut encoder = AacEncoder::new(AacEncoderConfig {
+            bitrate_bps,
+            ..AacEncoderConfig::default()
+        });
+        encoder.set_streaming(true);
         Ok(AacSink {
-            encoder: AacEncoder::new(AacEncoderConfig {
-                bitrate_bps,
-                ..AacEncoderConfig::default()
-            }),
+            encoder,
             out: BufWriter::new(File::create(dest)?),
             channels: channels as u16,
             rate,
             pushed: false,
         })
+    }
+
+    fn drain(&mut self) -> Result<()> {
+        while let Ok(packet) = self.encoder.next_packet() {
+            self.out.write_all(&write_adts_header(&AdtsHeader {
+                object_type: 2,
+                sample_rate: self.rate,
+                channels: self.channels,
+                frame_length: 7 + packet.data.len(),
+                header_len: 7,
+            }))?;
+            self.out.write_all(&packet.data)?;
+        }
+        Ok(())
     }
 }
 
@@ -294,7 +310,8 @@ impl Sink for AacSink {
         self.pushed = true;
         self.encoder
             .push_pcm(pcm, self.channels, self.rate)
-            .map_err(|e| anyhow!("aac encode: {e:?}"))
+            .map_err(|e| anyhow!("aac encode: {e:?}"))?;
+        self.drain()
     }
 
     fn finish(mut self: Box<Self>) -> Result<()> {
@@ -302,16 +319,7 @@ impl Sink for AacSink {
             bail!("no audio decoded");
         }
         self.encoder.finish();
-        while let Ok(packet) = self.encoder.next_packet() {
-            self.out.write_all(&write_adts_header(&AdtsHeader {
-                object_type: 2,
-                sample_rate: self.rate,
-                channels: self.channels,
-                frame_length: 7 + packet.data.len(),
-                header_len: 7,
-            }))?;
-            self.out.write_all(&packet.data)?;
-        }
+        self.drain()?;
         self.out.flush()?;
         Ok(())
     }
@@ -338,6 +346,16 @@ impl Mp3Sink {
             pushed: false,
         })
     }
+
+    fn drain(&mut self) -> Result<()> {
+        loop {
+            match self.encoder.next_packet() {
+                Ok(p) => self.out.write_all(&p)?,
+                Err(Mp3Error::Again | Mp3Error::Eof) => return Ok(()),
+                Err(e) => bail!("mp3 encode: {e:?}"),
+            }
+        }
+    }
 }
 
 impl Sink for Mp3Sink {
@@ -348,7 +366,8 @@ impl Sink for Mp3Sink {
         self.pushed = true;
         self.encoder
             .push_pcm_f32(pcm, self.channels, self.rate)
-            .map_err(|e| anyhow!("mp3 encode: {e:?}"))
+            .map_err(|e| anyhow!("mp3 encode: {e:?}"))?;
+        self.drain()
     }
 
     fn finish(mut self: Box<Self>) -> Result<()> {
@@ -356,14 +375,13 @@ impl Sink for Mp3Sink {
             bail!("no audio decoded");
         }
         self.encoder.finish();
-        loop {
-            match self.encoder.next_packet() {
-                Ok(p) => self.out.write_all(&p)?,
-                Err(Mp3Error::Eof) => break,
-                Err(e) => bail!("mp3 encode: {e:?}"),
-            }
-        }
+        self.drain()?;
         self.out.flush()?;
+        if let Some(tag) = self.encoder.lame_tag_frame() {
+            let file = self.out.get_mut();
+            file.seek(SeekFrom::Start(0))?;
+            file.write_all(tag)?;
+        }
         Ok(())
     }
 }
