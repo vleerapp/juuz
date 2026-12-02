@@ -112,6 +112,8 @@ jobs:
           COPY dist-${TARGETARCH}/assets /usr/local/bin/assets
           COPY --chown=1000:1000 data /data
           COPY --chown=1000:1000 music /music
+          ENV MALLOC_ARENA_MAX=2
+          ENV MP3_RESERVOIR=0
           USER 1000:1000
           WORKDIR /
           EXPOSE 4533
