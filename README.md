@@ -6,6 +6,8 @@
 
 An OpenSubsonic server written in Rust with song uploads and OpenMusicMetadata tagging.
 
+<a href="https://docs.vleer.app/juuz">Docs</a> · <a href="https://discord.gg/8qUzCBydmC">Discord</a>
+
 </div>
 <br>
 
