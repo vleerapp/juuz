@@ -17,7 +17,7 @@ pub async fn extensions(ctx: Ctx) -> ApiResult {
     let mut list = vec![
         json!({"name": "apiKeyAuthentication", "versions": [1]}),
         json!({"name": "formPost", "versions": [1]}),
-        json!({"name": "songLyrics", "versions": [1]}),
+        json!({"name": "songLyrics", "versions": [1, 2]}),
         json!({"name": "indexBasedQueue", "versions": [1]}),
         json!({"name": "openMusicMetadata", "versions": [1]}),
         json!({"name": "juuzSync", "versions": [1]}),

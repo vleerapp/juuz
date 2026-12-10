@@ -130,3 +130,31 @@ async fn lrclib_outage_falls_back_to_local_plain_text_and_retries_later() {
         .unwrap();
     assert_eq!(cached, 0, "network errors must not be cached as misses");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn enhanced_lyrics_carry_word_cues() {
+    let h = Harness::build(None, |c| c.lrclib_url = "http://127.0.0.1:9/api".into());
+    let path = track(&h);
+    std::fs::write(
+        path.with_extension("lrc"),
+        "[00:01.00]<00:01.00>hel<00:01.40>lo <00:01.80>world<00:02.20>\n",
+    )
+    .unwrap();
+    h.scan().await;
+    let id = song_id(&h, "temple").await;
+
+    let plain = h.ok("getLyricsBySongId", &format!("id={id}")).await;
+    assert!(plain["lyricsList"]["structuredLyrics"][0]["cueLine"].is_null());
+
+    let v = h
+        .ok("getLyricsBySongId", &format!("id={id}&enhanced=true"))
+        .await;
+    let line = &v["lyricsList"]["structuredLyrics"][0]["cueLine"][0];
+    assert_eq!(line["value"], "hello world");
+    assert_eq!(line["end"], 2200);
+    assert_eq!(line["cue"][1]["value"], "lo ");
+    assert_eq!(line["cue"][1]["byteStart"], 3);
+    assert_eq!(line["cue"][1]["byteEnd"], 5);
+    assert_eq!(line["cue"][2]["start"], 1800);
+    assert_eq!(line["cue"][2]["end"], 2200);
+}

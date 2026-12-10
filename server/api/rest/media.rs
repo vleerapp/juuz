@@ -740,13 +740,59 @@ pub async fn get_lyrics_by_song_id(ctx: Ctx) -> ApiResult {
             None => json!({"value": l.text}),
         })
         .collect();
-    ok(json!({"lyricsList": {"structuredLyrics": [{
+    let mut entry = json!({
         "displayArtist": found.artist,
         "displayTitle": found.title,
         "lang": "xxx",
         "synced": synced,
         "line": line_json,
-    }]}}))
+    });
+    if ctx.params.get("enhanced") == Some("true") {
+        entry["kind"] = json!("main");
+        let cue_lines: Vec<Value> = lines
+            .iter()
+            .enumerate()
+            .filter(|(_, line)| synced && !line.words.is_empty())
+            .map(|(index, line)| cue_line(index, line))
+            .collect();
+        if !cue_lines.is_empty() {
+            entry["cueLine"] = Value::Array(cue_lines);
+        }
+    }
+    ok(json!({"lyricsList": {"structuredLyrics": [entry]}}))
+}
+
+fn cue_line(index: usize, line: &lyrics::Line) -> Value {
+    let mut offset = 0;
+    let cues: Vec<Value> = line
+        .words
+        .iter()
+        .enumerate()
+        .map(|(i, word)| {
+            let from = offset;
+            offset += word.text.len();
+            let mut cue = json!({
+                "start": word.start,
+                "value": word.text,
+                "byteStart": from,
+                "byteEnd": offset.saturating_sub(1),
+            });
+            if let Some(end) = line.end {
+                cue["end"] = json!(line.words.get(i + 1).map_or(end, |next| next.start));
+            }
+            cue
+        })
+        .collect();
+    let mut out = json!({
+        "index": index,
+        "start": line.start,
+        "value": line.text,
+        "cue": cues,
+    });
+    if let Some(end) = line.end {
+        out["end"] = json!(end);
+    }
+    out
 }
 
 async fn find_lyrics(ctx: &Ctx, id: String) -> Result<Option<lyrics::Found>, ApiError> {
