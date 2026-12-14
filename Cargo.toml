@@ -36,8 +36,8 @@ ogg = "0.9.2"
 opus-rs = "0.1.42"
 rand = "0.10.5"
 rayon = "1.12.0"
-roxmltree = "0.21.2"
-rubato = "5.1.0"
+roxmltree = "0.21.3"
+rubato = "5.1.1"
 rust-embed = { version = "8.14.0", features = ["include-exclude"] }
 rusqlite = { version = "0.44.0", features = ["bundled", "functions"] }
 rusty_aac = "2.3.0"
@@ -45,9 +45,9 @@ rusty_mp3 = "1.2.5"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
 sha2 = "0.11.3"
-socket2 = "0.6.5"
+socket2 = "0.6.7"
 symphonia = { version = "0.6.1", features = ["all"] }
-tokio = { version = "1.54.1", features = ["full"] }
+tokio = { version = "1.54.2", features = ["full"] }
 topcoat = { version = "0.12.1", default-features = false, features = ["anyhow", "asset", "cookie", "icon", "router", "runtime", "session", "tower", "view", "websocket"] }
 tower = { version = "0.5.3", features = ["util"] }
 hyper-util = { version = "0.1.22", features = ["server-auto", "server-graceful", "service", "tokio"] }
@@ -55,11 +55,11 @@ tower-http = { version = "0.7.1", features = ["trace", "cors", "fs"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 ureq = { version = "3.6.0", features = ["json"] }
-walkdir = "3.1.0"
+walkdir = "3.1.1"
 xxhash-rust = { version = "0.8.21", features = ["xxh3"] }
 hmac = "0.13.0"
 nucleo-matcher = "0.3.1"
-mdns-sd = "0.22.1"
+mdns-sd = "0.23.0"
 num-bigint = "0.5.1"
 aes = "0.9.4"
 cbc = "0.2.1"
@@ -70,12 +70,12 @@ ed25519-dalek = "3.0.0"
 x25519-dalek = { version = "3.0.0", features = ["static_secrets"] }
 
 [build-dependencies]
-oxc_allocator = "0.162.0"
-oxc_codegen = "0.162.0"
-oxc_parser = "0.162.0"
-oxc_semantic = "0.162.0"
-oxc_span = "0.162.0"
-oxc_transformer = "0.162.0"
+oxc_allocator = "0.163.0"
+oxc_codegen = "0.163.0"
+oxc_parser = "0.163.0"
+oxc_semantic = "0.163.0"
+oxc_span = "0.163.0"
+oxc_transformer = "0.163.0"
 
 [dev-dependencies]
 futures-util = { version = "0.3.34", default-features = false, features = ["sink"] }
